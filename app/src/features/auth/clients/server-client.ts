@@ -7,6 +7,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { env } from "@/config/env.ts";
 import { db } from "@/db/clients/db-client.ts";
+import { defaultRoleFor } from "@/features/applications/lib/default-role.ts";
 import { ac, roles } from "@/features/auth/lib/access-control.ts";
 import { buildSamlMapping } from "@/features/auth/lib/saml-mapping.ts";
 import {
@@ -187,6 +188,9 @@ export const auth = betterAuth({
       // deployment, so registration marks providers verified itself instead
       // of the DNS token flow.
       domainVerification: { enabled: true },
+      organizationProvisioning: {
+        getRole: async ({ provider }) => await defaultRoleFor(provider.organizationId) as "member",
+      },
       saml: { allowIdpInitiated: true },
     }),
     // Must stay last, or session cookies are silently dropped.
