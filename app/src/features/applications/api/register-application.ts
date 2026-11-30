@@ -6,13 +6,12 @@ import { z } from "zod";
 
 import type { MutationConfig } from "@/lib/react-query.ts";
 
-import { env } from "@/config/env.ts";
 import { db } from "@/db/clients/db-client.ts";
 import { ssoProvider } from "@/db/schema/index.ts";
+import { applicationIssuer, applicationSamlConfig } from "@/features/applications/lib/application-saml.ts";
 import { slugify } from "@/features/applications/lib/slugify.ts";
 import { auth } from "@/features/auth/clients/server-client.ts";
 import { requireSuperAdmin } from "@/features/auth/lib/guards.ts";
-import { buildSamlMapping } from "@/features/auth/lib/saml-mapping.ts";
 import { toFriendlyError } from "@/lib/errors.ts";
 import { setEvent } from "@/lib/wide-event.ts";
 
@@ -73,23 +72,21 @@ export const registerApplication = createServerFn({ method: "POST" })
       await auth.api.registerSSOProvider({
         body: {
           domain: data.domain,
-          issuer: `${env.BETTER_AUTH_URL}/saml/sp/${slug}`,
+          issuer: applicationIssuer(slug),
           organizationId: application.id,
           providerId: slug,
-          samlConfig: {
-            cert: data.certificate,
-            entryPoint: data.entryPoint,
-            identifierFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
-            idpInitiatedCallbackUrl: origin,
-            idpMetadata: { entityID: data.entityId },
-            mapping: buildSamlMapping({
+          samlConfig: applicationSamlConfig({
+            attributes: {
               email: data.emailAttribute,
               firstName: data.firstNameAttribute,
               lastName: data.lastNameAttribute,
               name: data.nameAttribute,
-            }),
-            wantAssertionsSigned: true,
-          },
+            },
+            certificate: data.certificate,
+            entityId: data.entityId,
+            entryPoint: data.entryPoint,
+            origin,
+          }),
         },
         headers,
       });
