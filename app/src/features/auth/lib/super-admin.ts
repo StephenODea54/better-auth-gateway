@@ -1,7 +1,8 @@
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db/clients/db-client.ts";
 import { member, organization, user } from "@/db/schema/index.ts";
+import { SEED_USER } from "@/features/seed/lib/seed-user.ts";
 
 export const SUPER_ADMIN_ROLE = "admin";
 
@@ -26,7 +27,11 @@ export function includesSuperAdminMarker(role: unknown) {
 }
 
 export async function isFirstUser() {
-  const [existing] = await db.select({ id: user.id }).from(user).limit(1);
+  const [existing] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(ne(user.id, SEED_USER.id))
+    .limit(1);
 
   return !existing;
 }

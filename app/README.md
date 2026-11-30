@@ -67,6 +67,7 @@ pnpm typecheck        # tsc --noEmit
 pnpm test             # vitest run
 pnpm db:generate      # generate a migration from schema changes
 pnpm db:migrate       # apply migrations
+pnpm db:seed          # apply the seed file at SEED_FILE
 pnpm db:studio        # drizzle studio
 pnpm auth:generate    # regenerate auth-schema.ts from the Better Auth config
 ```

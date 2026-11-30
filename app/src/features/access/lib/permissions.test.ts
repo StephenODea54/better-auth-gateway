@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PermissionMap } from "./permissions.ts";
 
-import { mergePermissions, toPairs } from "./permissions.ts";
+import { mergePermissions, toPairs, unionPermissions } from "./permissions.ts";
 
 describe("mergePermissions", () => {
   it("unions actions across roles and dedupes them", () => {
@@ -55,5 +55,18 @@ describe("toPairs", () => {
 
   it("returns an empty set for an empty map", () => {
     expect(toPairs({})).toEqual(new Set());
+  });
+});
+
+describe("unionPermissions", () => {
+  it("adds actions without dropping existing ones", () => {
+    expect(unionPermissions({ runs: ["retry", "read"] }, { reports: ["read"], runs: ["start", "read"] })).toEqual({
+      reports: ["read"],
+      runs: ["read", "retry", "start"],
+    });
+  });
+
+  it("normalises a single map", () => {
+    expect(JSON.stringify(unionPermissions({ a: ["z"], b: ["y", "x"] }))).toBe("{\"a\":[\"z\"],\"b\":[\"x\",\"y\"]}");
   });
 });

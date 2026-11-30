@@ -9,19 +9,7 @@ export function mergePermissions(
   roleNames: string[],
   stored: Map<string, PermissionMap>,
 ) {
-  const merged: Record<string, Set<string>> = {};
-
-  for (const name of roleNames) {
-    for (const [key, actions] of Object.entries(stored.get(name) ?? {})) {
-      merged[key] = new Set([...(merged[key] ?? []), ...actions]);
-    }
-  }
-
-  return Object.fromEntries(
-    Object.entries(merged)
-      .map(([key, actions]) => [key, [...actions].sort()] as const)
-      .sort(([a], [b]) => a.localeCompare(b)),
-  );
+  return unionPermissions(...roleNames.map(name => stored.get(name) ?? {}));
 }
 
 export function parsePermission(permission: string): PermissionMap {
@@ -31,5 +19,21 @@ export function parsePermission(permission: string): PermissionMap {
 export function toPairs(permission: PermissionMap) {
   return new Set(
     Object.entries(permission).flatMap(([key, actions]) => actions.map(action => `${key}:${action}`)),
+  );
+}
+
+export function unionPermissions(...permissions: PermissionMap[]): PermissionMap {
+  const merged: Record<string, Set<string>> = {};
+
+  for (const permission of permissions) {
+    for (const [key, actions] of Object.entries(permission)) {
+      merged[key] = new Set([...(merged[key] ?? []), ...actions]);
+    }
+  }
+
+  return Object.fromEntries(
+    Object.entries(merged)
+      .map(([key, actions]) => [key, [...actions].sort()] as const)
+      .sort(([a], [b]) => a.localeCompare(b)),
   );
 }

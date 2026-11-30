@@ -146,6 +146,120 @@ The first person to sign in becomes the gateway super admin. Super admins are th
 only people who can register applications, and they are enrolled into every
 application automatically.
 
+### Seeding a local stack
+
+An app that runs the gateway in its own Docker Compose stack can describe its
+registration in a seed file, so `docker compose up` starts a gateway that already
+knows the app. Nobody has to register it, connect its IdP or create its roles by
+hand.
+
+Mount the file read-only and point `SEED_FILE` at it. When the container starts,
+it applies the seed after migrations and before the server starts listening. Without
+`SEED_FILE`, nothing happens.
+
+```yaml
+services:
+  gateway:
+    image: ghcr.io/stephenodea54/better-auth-gateway:0.7.0
+    environment:
+      BETTER_AUTH_URL: http://localhost:3000
+      SEED_FILE: /seed/gateway.json
+      # ...the rest of the gateway's configuration
+    volumes:
+      - ./gateway-seed.json:/seed/gateway.json:ro
+      - mock-idp-keys:/keys:ro
+```
+
+A seed only runs when `BETTER_AUTH_URL` is on `localhost`, `*.localhost`,
+`127.0.0.1` or `[::1]`. Against any other URL the container exits with an error
+before it changes anything, so a seed file that ends up in a deployed environment
+fails loudly instead of rewriting real applications.
+
+The seed file is JSON:
+
+```json
+{
+  "applications": [
+    {
+      "name": "DNC Sync Local",
+      "slug": "dnc-sync",
+      "origin": "http://localhost:5173",
+      "saml": {
+        "entryPoint": "http://localhost:4000/api/namespace/dnc-sync/saml/sso",
+        "entityId": "https://mock-okta.local/entityid/dnc-sync",
+        "certificateFile": "/keys/idp-cert.pem",
+        "attributes": { "firstName": "firstName", "lastName": "lastName" }
+      },
+      "resources": { "dnc_runs": ["read", "start", "retry"] },
+      "roles": {
+        "viewer": { "dnc_runs": ["read"] },
+        "operator": { "dnc_runs": ["read", "start", "retry"] }
+      },
+      "defaultRole": "operator"
+    }
+  ]
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `name` | yes | Display name in the dashboard. |
+| `slug` | yes | The application's permanent ID: `?application=<slug>`, the SAML provider ID, and the `application` claim in tokens. Lowercase letters and digits separated by single hyphens, as the dashboard would derive from a name. The seed matches existing applications by slug, so renaming the application keeps its slug. |
+| `origin` | yes | The app's origin. Tokens are issued for it and only it. |
+| `saml.entryPoint` | yes | The IdP's single sign-on URL. |
+| `saml.entityId` | yes | The IdP's issuer. |
+| `saml.certificateFile` | one of these two | Path to the IdP's PEM signing certificate. A relative path resolves against the seed file. Use this for a certificate that is generated at first start and lives in a volume. |
+| `saml.certificate` | one of these two | The PEM itself, inline. |
+| `saml.domain` | no | Email domain for the provider. Defaults to `SSO_EMAIL_DOMAIN`. |
+| `saml.attributes` | no | `email`, `name`, `firstName` and `lastName` attribute names, as under [Attribute mapping](#attribute-mapping). mock-saml sends `firstName` and `lastName`. |
+| `resources` | no | Resource keys and their actions, as on the **Permissions** page. |
+| `roles` | no | Role names and the actions each role grants. Every action must be declared under `resources` or be a built-in action. `owner`, `admin`, `member` and `gateway-admin` are reserved. |
+| `defaultRole` | no | The role a person gets the first time they sign in through this application's provider. One of the seeded roles, `member` or `admin`. Without it, people join as `member`, as they do for any registered application. |
+
+The container validates the whole file before it writes anything. If the file is
+invalid, it prints every problem with its path, for example
+`applications[0].defaultRole: Declare editor under roles, or use admin or member.`,
+and exits non-zero.
+
+#### How a seed run changes things
+
+- **It is safe to repeat.** The run is a single transaction, so a failure part-way
+  leaves the database as it was. It holds an advisory lock, so two containers
+  starting together apply it one at a time. A run that finds nothing to do writes
+  nothing, and logs `"changes": []`.
+- **Values the seed sets win.** If the name, origin, SAML settings or default role
+  differ from the seed, the next start sets them back to the seed's values. To
+  change them, change the file.
+- **It only adds to lists.** Seeded actions are added to a resource and seeded
+  permissions are added to a role. Anything you added in the dashboard stays.
+  Removing an entry from the seed does not remove it from the gateway.
+- **It never deletes.** Applications, resources, roles and members that the seed
+  does not mention are left alone.
+
+#### Who gets which role
+
+People only exist in the gateway after their first sign-in, so a seed cannot give a
+role to a person. It gives an application a `defaultRole` instead. Anyone who signs
+in through that application's provider for the first time joins with that role.
+Someone who is already a member keeps the roles they have.
+
+The first person to sign in to a fresh gateway still becomes its super admin, and a
+super admin is an `owner` of every application. An owner holds every permission the
+application declares, so check `permissions` in your app rather than role names.
+
+Seeded providers belong to a reserved account, `seed@gateway.invalid`, because every
+provider row records who created it and a seed runs before anyone has signed in. That
+account is banned and cannot sign in, and it does not count when the gateway decides
+who signs in first.
+
+To apply a seed without starting the server, run the image with `seed`:
+
+```bash
+docker run --rm --env-file .env -e SEED_FILE=/seed/gateway.json \
+  -v "$PWD/gateway-seed.json:/seed/gateway.json:ro" \
+  ghcr.io/stephenodea54/better-auth-gateway:latest seed
+```
+
 ### Health
 
 `GET /health` returns `200` with `{"status":"ok"}` and never touches the database. That
@@ -176,6 +290,7 @@ into a long one. Point load balancer and orchestrator checks at it; the image's 
 | `SSO_PROVIDER_ID` | no | Internal key for the gateway's own provider. Defaults to `gateway`. |
 | `TOKEN_LIFETIME` | no | Lifetime of issued tokens. Defaults to `15m`. |
 | `MIGRATE_ON_BOOT` | no | Apply pending migrations when the container starts. Defaults to `true`. |
+| `SEED_FILE` | no | Path to a seed file to apply at start. Local stacks only. See [Seeding a local stack](#seeding-a-local-stack). |
 | `NODE_ENV` | no | Defaults to `development`. |
 
 `SSO_PROVIDER_ID` is stored in the database, so changing it on a running deployment
