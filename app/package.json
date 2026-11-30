@@ -9,6 +9,7 @@
     "auth:generate": "pnpm with-env auth generate --config ./src/features/auth/clients/server-client.ts --output ./src/db/schema/auth-schema.ts --yes",
     "db:generate": "pnpm with-env drizzle-kit generate --config ./src/db/config/db-config.ts",
     "db:migrate": "pnpm with-env tsx src/db/migrate.ts",
+    "db:seed": "pnpm with-env tsx src/db/seed.ts",
     "db:push": "pnpm with-env drizzle-kit push --config ./src/db/config/db-config.ts",
     "db:pull": "pnpm with-env drizzle-kit pull --config ./src/db/config/db-config.ts",
     "db:studio": "pnpm with-env drizzle-kit studio --config ./src/db/config/db-config.ts",
@@ -19,8 +20,9 @@
     "generate-routes": "tsr generate",
     "dev": "vite dev --port 3000",
     "preview": "vite preview",
-    "build": "vite build && pnpm build:migrate",
-    "build:migrate": "rolldown src/db/migrate.ts --file .output/migrate.mjs --format esm --platform node && cp -r src/db/migrations .output/migrations"
+    "build": "vite build && pnpm build:migrate && pnpm build:seed",
+    "build:migrate": "rolldown src/db/migrate.ts --file .output/migrate.mjs --format esm --platform node && cp -r src/db/migrations .output/migrations",
+    "build:seed": "rolldown src/db/seed.ts --file .output/seed.mjs --format esm --platform node --tsconfig tsconfig.json"
   },
   "dependencies": {
     "@better-auth/sso": "1.7.2",
