@@ -38,3 +38,7 @@
 
 # And include the mock idp stuff
 infra/mock-idp/keys/*.pem
+
+# Playwright output
+e2e/test-results
+e2e/playwright-report

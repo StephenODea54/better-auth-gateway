@@ -20,15 +20,29 @@ the gateway, a throwaway Postgres and a mock SAML IdP, so you can drive the whol
 sign-in flow without a real identity provider. The first account to sign in becomes
 the gateway super admin.
 
-Everything runs from `app/`:
+The repository is a pnpm workspace: the gateway in `app/`, the client packages in
+`packages/`, and an end-to-end check in `e2e/`. Run these from the root; each one
+runs in every workspace package:
 
 ```bash
-pnpm dev          # vite dev server on :3000
 pnpm lint         # eslint, --fix to apply
 pnpm typecheck    # tsc --noEmit
 pnpm test         # vitest run
-pnpm build        # nitro build
+pnpm build        # nitro build for the gateway, tsc for the packages
 ```
+
+`pnpm dev` runs from `app/` and starts the gateway's vite dev server on :3000.
+
+The end-to-end check runs a seeded gateway stack on ports 3100 and 4100, beside
+any dev stack, then drives a React page and a Hono API that use the packages:
+
+```bash
+pnpm --filter e2e stack:up
+pnpm e2e
+pnpm --filter e2e stack:down
+```
+
+It uses the Chrome installed on your machine, so there is no browser to download.
 
 CI runs lint, typecheck, test and build on every push and pull request. A pre-commit
 hook runs `eslint --fix` over staged files, so most style problems fix themselves.
@@ -51,7 +65,8 @@ hook runs `eslint --fix` over staged files, so most style problems fix themselve
   without them, and keep a comment only where the reason for the code genuinely is
   not in the code — the ordering constraint on `tanstackStartCookies()` is the
   example to compare against.
-- **Style.** `@antfu/eslint-config`, with the config in `app/eslint.config.mjs`. Let
+- **Style.** `@antfu/eslint-config`, with the config in `app/eslint.config.mjs` for
+  the gateway and `eslint.config.mjs` at the root for everything else. Let
   the linter make the formatting decisions rather than arguing with it.
 
 ## Tests

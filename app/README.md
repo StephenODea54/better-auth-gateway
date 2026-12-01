@@ -26,7 +26,7 @@ separate migrate step.
 
 ## Hot reload
 
-The `app` service runs `vite dev` with `./app` bind-mounted over `/app`, so edits on
+The `app` service runs `vite dev` with `./app` bind-mounted over `/repo/app`, so edits on
 the host hot reload without rebuilding the image. `node_modules` sits in a named
 volume so the container keeps its own Linux-native binaries instead of the host's.
 
@@ -35,7 +35,7 @@ reset it and rebuild:
 
 ```bash
 docker compose -f ../compose.yaml rm -sf app
-docker volume rm better-auth-gateway_app-node-modules
+docker volume rm better-auth-gateway_gateway-node-modules
 docker compose -f ../compose.yaml up -d --build app
 ```
 
@@ -76,9 +76,10 @@ pnpm auth:generate    # regenerate auth-schema.ts from the Better Auth config
 
 Deployment does not use compose. The `runtime` stage of `Dockerfile` is the image to
 publish: it carries only the Nitro build output and runs as the non-root `node` user.
+The build context is the repository root, because the lockfile lives there.
 
 ```bash
-docker build --target runtime -t auth-gateway ./app
+docker build -f Dockerfile --target runtime -t auth-gateway ..
 ```
 
 Nothing is baked in at build time. Every value in `src/config/env.ts` is read from

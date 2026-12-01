@@ -1,0 +1,46 @@
+{
+  "name": "@better-auth-gateway/hono",
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Hono middleware that reads an Auth Gateway session and an app's permissions.",
+  "license": "MIT",
+  "homepage": "https://github.com/StephenODea54/better-auth-gateway#react-and-hono-apps",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StephenODea54/better-auth-gateway.git",
+    "directory": "packages/hono"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "hono": "^4.0.0"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.2"
+  },
+  "devDependencies": {
+    "hono": "^4.13.23",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "lint-staged": {
+    "*": "eslint --fix"
+  }
+}

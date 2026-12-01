@@ -2,9 +2,7 @@
   "name": "better-auth-gateway",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@10.13.1",
   "scripts": {
-    "prepare": "cd .. && husky ./app/.husky",
     "with-env": "dotenv -e .env --",
     "auth:generate": "pnpm with-env auth generate --config ./src/features/auth/clients/server-client.ts --output ./src/db/schema/auth-schema.ts --yes",
     "db:generate": "pnpm with-env drizzle-kit generate --config ./src/db/config/db-config.ts",
@@ -77,19 +75,11 @@
     "eslint-plugin-format": "^2.0.1",
     "eslint-plugin-perfectionist": "5.11.0",
     "eslint-plugin-react-refresh": "^0.5.5",
-    "husky": "^9.1.7",
-    "lint-staged": "^17.4.1",
     "rolldown": "^1.2.7",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
     "vitest": "^4.1.11"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "lightningcss"
-    ]
   },
   "lint-staged": {
     "*": "eslint --fix"
