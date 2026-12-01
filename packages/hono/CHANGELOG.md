@@ -1,5 +1,11 @@
 # @better-auth-gateway/hono
 
+## 0.1.1
+
+### Patch Changes
+
+- 0b0f54f: Use a generic billing app in the README examples.
+
 ## 0.1.0
 
 ### Minor Changes
