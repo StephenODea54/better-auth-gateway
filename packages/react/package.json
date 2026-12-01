@@ -1,7 +1,7 @@
 {
   "name": "@better-auth-gateway/react",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React hooks for reading an Auth Gateway session from an app's browser code.",
   "license": "MIT",
   "homepage": "https://github.com/StephenODea54/better-auth-gateway#react-and-hono-apps",

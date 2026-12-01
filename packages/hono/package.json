@@ -1,7 +1,7 @@
 {
   "name": "@better-auth-gateway/hono",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Hono middleware that reads an Auth Gateway session and an app's permissions.",
   "license": "MIT",
   "homepage": "https://github.com/StephenODea54/better-auth-gateway#react-and-hono-apps",
