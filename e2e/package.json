@@ -1,0 +1,33 @@
+{
+  "name": "e2e",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "e2e": "playwright test",
+    "lint": "eslint .",
+    "stack:down": "docker compose -p better-auth-gateway-e2e -f ../compose.yaml -f compose.yaml down -v",
+    "stack:up": "docker compose -p better-auth-gateway-e2e -f ../compose.yaml -f compose.yaml up -d --build --wait app",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@better-auth-gateway/hono": "workspace:*",
+    "@better-auth-gateway/react": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0"
+  },
+  "lint-staged": {
+    "*": "eslint --fix"
+  }
+}

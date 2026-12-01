@@ -3,7 +3,8 @@ name: better-auth-gateway
 services:
   app:
     build:
-      context: ./app
+      context: .
+      dockerfile: app/Dockerfile
       target: dev
     restart: unless-stopped
     depends_on:
@@ -20,12 +21,13 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      - ./app:/app
-      - app-node-modules:/app/node_modules
+      - ./app:/repo/app
+      - gateway-node-modules:/repo/app/node_modules
 
   migrate:
     build:
-      context: ./app
+      context: .
+      dockerfile: app/Dockerfile
       target: dev
     restart: "no"
     depends_on:
@@ -39,8 +41,8 @@ services:
       - pnpm
       - db:migrate
     volumes:
-      - ./app:/app
-      - app-node-modules:/app/node_modules
+      - ./app:/repo/app
+      - gateway-node-modules:/repo/app/node_modules
 
   postgres:
     image: postgres:17-alpine
@@ -93,4 +95,4 @@ services:
 
 volumes:
   postgres-data:
-  app-node-modules:
+  gateway-node-modules:

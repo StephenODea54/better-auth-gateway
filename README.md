@@ -22,7 +22,7 @@ Every app still gets its own tile there, with its own icon and its own assignmen
 list; the tile just points at the gateway instead of at auth infrastructure of the
 app's own. Apps stay stateless. They redirect to the gateway, exchange the
 gateway session for a signed token scoped to them, and verify it with a public key.
-No SDK to install, no shared secret to distribute, no per-app auth infrastructure.
+No SDK required, no shared secret to distribute, no per-app auth infrastructure.
 
 ## How it works
 
@@ -93,7 +93,8 @@ A dashboard with five pages:
 
 Most of the behaviour underneath is [Better Auth](https://www.better-auth.com);
 its organization, admin, JWT and SSO plugins do the heavy lifting. The custom work
-is the dynamic resource and permission model, the token endpoint, and the dashboard.
+is the dynamic resource and permission model, the token endpoint, the access endpoint
+the client packages read, and the dashboard.
 
 ## Requirements
 
@@ -114,7 +115,7 @@ docker pull ghcr.io/stephenodea54/better-auth-gateway:latest
 Or build it yourself:
 
 ```bash
-docker build --target runtime -t auth-gateway ./app
+docker build -f app/Dockerfile --target runtime -t auth-gateway .
 ```
 
 Nothing is baked in at build time. Every value in
@@ -289,6 +290,8 @@ into a long one. Point load balancer and orchestrator checks at it; the image's 
 | `SSO_PROVIDER_NAME` | no | What the sign-in button calls your IdP. Defaults to `SSO`. |
 | `SSO_PROVIDER_ID` | no | Internal key for the gateway's own provider. Defaults to `gateway`. |
 | `TOKEN_LIFETIME` | no | Lifetime of issued tokens. Defaults to `15m`. |
+| `SESSION_COOKIE_DOMAIN` | no | Parent domain for the session cookie, for example `data.example.com`, so it reaches every app and API under it. Unset, the cookie belongs to the gateway's host only. |
+| `SESSION_CACHE_MAX_AGE` | no | Seconds a signed copy of the session in a cookie answers session reads before the gateway checks the database again. Defaults to `60`. A revoked session or a changed super admin role can take this long to take effect. |
 | `MIGRATE_ON_BOOT` | no | Apply pending migrations when the container starts. Defaults to `true`. |
 | `SEED_FILE` | no | Path to a seed file to apply at start. Local stacks only. See [Seeding a local stack](#seeding-a-local-stack). |
 | `NODE_ENV` | no | Defaults to `development`. |
@@ -404,6 +407,82 @@ each app with its own key, that check is the second line of defence rather than 
 first.
 
 ## Integrating an app
+
+### React and Hono apps
+
+Two packages read the gateway session for you. Give each the gateway's URL and your
+application's slug. Your app holds no tokens: the browser sends the gateway's session
+cookie, and your API asks the gateway who it belongs to. For the cookie to reach your
+app and its API, run them on subdomains of `SESSION_COOKIE_DOMAIN`. Locally,
+`localhost` works on any port.
+
+Declare your permissions once and pass the type to both packages:
+
+```ts
+export interface DncSyncPermissions {
+  dnc_runs: "read" | "retry" | "start";
+}
+```
+
+In the browser, with `pnpm add @better-auth-gateway/react`:
+
+```tsx
+import { createGatewayClient } from "@better-auth-gateway/react";
+
+export const gateway = createGatewayClient<DncSyncPermissions>({
+  application: "dnc-sync",
+  url: "https://auth-gateway.data.example.com",
+});
+
+function Runs() {
+  const access = gateway.useAccess();
+
+  if (access.status === "signed-out") {
+    return <button onClick={() => gateway.signIn()} type="button">Sign in</button>;
+  }
+
+  if (access.status === "no-access") {
+    return <p>You do not have access to DNC Sync.</p>;
+  }
+
+  if (access.status !== "member") {
+    return null;
+  }
+
+  return access.can("dnc_runs", "start") ? <StartRunButton /> : <RunList />;
+}
+```
+
+`useAccess()` is `pending`, `signed-out`, `no-access`, `error` or `member`.
+`gateway.useSession()` is Better Auth's own hook. `signIn(returnTo?)` sends the browser
+to the gateway and back, to the current page by default.
+
+On your API, with `pnpm add @better-auth-gateway/hono`:
+
+```ts
+import type { GatewayEnv } from "@better-auth-gateway/hono";
+
+import { createGateway } from "@better-auth-gateway/hono";
+import { Hono } from "hono";
+
+const gateway = createGateway<DncSyncPermissions>({
+  application: "dnc-sync",
+  url: "https://auth-gateway.data.example.com",
+});
+
+const app = new Hono<GatewayEnv<DncSyncPermissions>>()
+  .use(gateway.session)
+  .post("/runs", gateway.requirePermission("dnc_runs", "start"), c =>
+    c.json({ startedBy: c.var.user.email }));
+```
+
+`gateway.session` responds `401` without a gateway session and `403` when the person is
+not a member of your application. Otherwise it sets `c.var.user` and
+`c.var.permissions`. `requirePermission` responds `403` when the person lacks that
+action. If your API is on a different host from your page, call it with
+`credentials: "include"` and allow credentials in your API's CORS.
+
+### Any other app
 
 Point a Better Auth client at the gateway. The gateway answers `/api/auth/*` requests
 from registered origins with CORS headers, so the client works from your app's own

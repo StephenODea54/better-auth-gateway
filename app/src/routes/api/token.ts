@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { env } from "@/config/env.ts";
 import { db } from "@/db/clients/db-client.ts";
-import { member, organization, organizationRole } from "@/db/schema/index.ts";
-import { mergePermissions, parsePermission } from "@/features/access/lib/permissions.ts";
+import { organization } from "@/db/schema/index.ts";
+import { readMemberAccess } from "@/features/access/lib/member-access.ts";
 import { auth } from "@/features/auth/clients/server-client.ts";
-import { splitRoles, SUPER_ADMIN_MEMBER_MARKER } from "@/features/auth/lib/super-admin.ts";
 import { corsHeaders } from "@/lib/cors.ts";
 
 const METHODS = "GET, OPTIONS";
@@ -56,27 +55,11 @@ export const Route = createFileRoute("/api/token")({
           return problem(401, "Sign in to the gateway first.", allowed);
         }
 
-        const [membership] = await db
-          .select({ role: member.role })
-          .from(member)
-          .where(and(
-            eq(member.organizationId, application.id),
-            eq(member.userId, session.user.id),
-          ))
-          .limit(1);
+        const access = await readMemberAccess(application.id, session.user.id);
 
-        if (!membership) {
+        if (!access) {
           return problem(403, `You are not a member of ${application.slug}.`, allowed);
         }
-
-        const held = splitRoles(membership.role).filter(role => role !== SUPER_ADMIN_MEMBER_MARKER);
-
-        const rows = await db
-          .select({ permission: organizationRole.permission, role: organizationRole.role })
-          .from(organizationRole)
-          .where(eq(organizationRole.organizationId, application.id));
-
-        const stored = new Map(rows.map(row => [row.role, parsePermission(row.permission)]));
 
         const { token } = await auth.api.signJWT({
           body: {
@@ -91,8 +74,8 @@ export const Route = createFileRoute("/api/token")({
               application: application.slug,
               email: session.user.email,
               name: session.user.name,
-              permissions: mergePermissions(held, stored),
-              roles: held.sort(),
+              permissions: access.permissions,
+              roles: access.roles,
               sub: session.user.id,
             },
           },

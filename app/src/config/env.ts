@@ -21,6 +21,8 @@ export const env = createEnv({
     POSTGRES_SSLMODE: z.enum(["disable", "require", "verify-full"]).optional(),
     POSTGRES_USER: z.string().min(1),
     SEED_FILE: z.string().min(1).optional(),
+    SESSION_CACHE_MAX_AGE: z.coerce.number().int().positive().default(60),
+    SESSION_COOKIE_DOMAIN: z.string().min(1).optional(),
     SSO_ATTRIBUTE_EMAIL: z.string().min(1).optional(),
     SSO_ATTRIBUTE_FIRST_NAME: z.string().min(1).optional(),
     SSO_ATTRIBUTE_LAST_NAME: z.string().min(1).optional(),

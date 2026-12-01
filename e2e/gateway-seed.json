@@ -1,0 +1,20 @@
+{
+  "applications": [
+    {
+      "name": "E2E Check",
+      "slug": "e2e-check",
+      "origin": "http://localhost:5180",
+      "saml": {
+        "entryPoint": "http://localhost:4100/api/namespace/e2e-check/saml/sso",
+        "entityId": "https://mock-okta.local/entityid/e2e-check",
+        "certificateFile": "/keys/idp-cert.pem",
+        "attributes": { "firstName": "firstName", "lastName": "lastName" }
+      },
+      "resources": { "e2e_items": ["read", "write"] },
+      "roles": {
+        "viewer": { "e2e_items": ["read"] }
+      },
+      "defaultRole": "viewer"
+    }
+  ]
+}

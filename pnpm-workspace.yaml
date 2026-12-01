@@ -1,0 +1,8 @@
+packages:
+  - app
+  - e2e
+  - packages/*
+
+onlyBuiltDependencies:
+  - esbuild
+  - lightningcss

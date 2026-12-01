@@ -9,6 +9,7 @@ import { env } from "@/config/env.ts";
 import { db } from "@/db/clients/db-client.ts";
 import { defaultRoleFor } from "@/features/applications/lib/default-role.ts";
 import { ac, roles } from "@/features/auth/lib/access-control.ts";
+import { applicationAccess } from "@/features/auth/lib/application-access-plugin.ts";
 import { buildSamlMapping } from "@/features/auth/lib/saml-mapping.ts";
 import {
   enrollSuperAdmins,
@@ -51,6 +52,12 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       requireLocalEmailVerified: false,
+    },
+  },
+  advanced: {
+    crossSubDomainCookies: {
+      domain: env.SESSION_COOKIE_DOMAIN,
+      enabled: env.SESSION_COOKIE_DOMAIN !== undefined,
     },
   },
   baseURL: env.BETTER_AUTH_URL,
@@ -135,6 +142,7 @@ export const auth = betterAuth({
   },
   plugins: [
     admin(),
+    applicationAccess(),
     jwt({
       jwt: {
         expirationTime: env.TOKEN_LIFETIME,
@@ -197,5 +205,11 @@ export const auth = betterAuth({
     tanstackStartCookies(),
   ],
   secret: env.BETTER_AUTH_SECRET,
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: env.SESSION_CACHE_MAX_AGE,
+    },
+  },
   trustedOrigins,
 });

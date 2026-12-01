@@ -44,7 +44,8 @@ jobs:
       - id: build
         uses: docker/build-push-action@v7
         with:
-          context: ./app
+          context: .
+          file: app/Dockerfile
           target: runtime
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
